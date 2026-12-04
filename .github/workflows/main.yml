@@ -1,0 +1,48 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [ "**" ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.5'
+          channel: 'stable'
+          cache: true
+
+      - name: Ensure Android v2 embedding project files exist
+        run: |
+          mkdir -p lib
+          [ -f app_models.dart ] && mkdir -p lib/models && [ ! -f lib/models/app_models.dart ] && mv app_models.dart lib/models/app_models.dart || true
+          [ -f auth_service.dart ] && mkdir -p lib/services && [ ! -f lib/services/auth_service.dart ] && mv auth_service.dart lib/services/auth_service.dart || true
+          if [ ! -f android/app/src/main/AndroidManifest.xml ]; then
+            flutter create --platforms=android --org com.lolybus.assiut --project-name loly_bus_assiut .
+          fi
+          [ -f styles.xml ] && mkdir -p android/app/src/main/res/values && cp styles.xml android/app/src/main/res/values/styles.xml || true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build Release APK
+        run: flutter build apk --release
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Loly-Bus-Assiut-APK
+          path: build/app/outputs/flutter-apk/app-release.apk
