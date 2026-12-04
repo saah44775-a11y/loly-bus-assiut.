@@ -1,0 +1,49 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [ "**" ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Organize project paths if needed
+        run: |
+          mkdir -p lib/models lib/services lib/screens lib/widgets
+          mkdir -p android/app/src/main/kotlin/com/lolybus/assiut android/app/src/main/res/values android/gradle/wrapper
+          [ -f app_models.dart ] && [ ! -f lib/models/app_models.dart ] && mv app_models.dart lib/models/app_models.dart || true
+          [ -f auth_service.dart ] && [ ! -f lib/services/auth_service.dart ] && mv auth_service.dart lib/services/auth_service.dart || true
+          [ -f build.gradle ] && [ ! -f android/build.gradle ] && mv build.gradle android/build.gradle || true
+          [ -f gradle-wrapper.properties ] && [ ! -f android/gradle/wrapper/gradle-wrapper.properties ] && mv gradle-wrapper.properties android/gradle/wrapper/gradle-wrapper.properties || true
+          [ -f styles.xml ] && [ ! -f android/app/src/main/res/values/styles.xml ] && mv styles.xml android/app/src/main/res/values/styles.xml || true
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.5'
+          channel: 'stable'
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build Release APK
+        run: flutter build apk --release
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Loly-Bus-Assiut-APK
+          path: build/app/outputs/flutter-apk/app-release.apk
+          
